@@ -34,7 +34,7 @@ jobs:
         uses: goreleaser/goreleaser-action@v5
         with:
           version: latest
-          args: release --clean --debug
+          args: release --clean --verbose
           workdir: ./${{ matrix.providers }}
         env:
           KAFKACTL_VERSION: v5.11.0
