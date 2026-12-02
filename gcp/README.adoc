@@ -109,7 +109,7 @@ Google Cloud Managed Service for Apache Kafka expects the OAUTHBEARER token to b
 (the principal's email) and a Google OAuth2 access token as last segment.
 
 The principal is taken from the `principal` option, the service account named in the credentials file,
-the metadata server, or Google's `tokeninfo` endpoint (in that order).
+the metadata server (only when ADC came from it), or Google's `tokeninfo` endpoint (in that order).
 Tokens are cached and refreshed shortly before they expire.
 
 == Options

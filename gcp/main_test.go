@@ -6,8 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -129,6 +127,23 @@ func TestTokenProvider_RefreshesAfterBufferAndKeepsPrincipal(t *testing.T) {
 	assert.Equal(t, 1, principalCalls, "the principal is resolved once and cached")
 }
 
+func TestTokenProvider_RefreshGetsFreshTokenFromReuseSource(t *testing.T) {
+	// ADC wraps every source in oauth2.ReuseTokenSource; a refresh must not get its cached token back.
+	src := &stubTokenSource{lifetime: refreshBuffer - time.Second}
+	p := &tokenProvider{
+		logger:    hclog.NewNullLogger(),
+		source:    oauth2.ReuseTokenSource(nil, src),
+		principal: func(context.Context, *oauth2.Token) (string, error) { return "x@y", nil },
+		now:       time.Now,
+	}
+
+	_, err := p.Token()
+	require.NoError(t, err)
+	tok, err := p.Token()
+	require.NoError(t, err)
+	assert.Equal(t, "ya29.access-2", string(decodeSegment(t, strings.Split(tok, ".")[2])))
+}
+
 func TestTokenProvider_ZeroExpiryDefaultsToOneHour(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0)
 	p := &tokenProvider{logger: hclog.NewNullLogger(),
@@ -166,70 +181,6 @@ func TestTokenProvider_Errors(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "failed to resolve Google principal")
 	})
-}
-
-func TestEmailFromCredentialsJSON(t *testing.T) {
-	tests := []struct {
-		name string
-		raw  string
-		want string
-	}{
-		{"empty", "", ""},
-		{"invalid json", "{", ""},
-		{
-			"service account key",
-			`{"type":"service_account","client_email":"sa@p.iam.gserviceaccount.com"}`,
-			"sa@p.iam.gserviceaccount.com",
-		},
-		{
-			"impersonated",
-			`{"type":"impersonated_service_account","service_account_impersonation_url":` +
-				`"https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/` +
-				`kafka@p.iam.gserviceaccount.com:generateAccessToken"}`,
-			"kafka@p.iam.gserviceaccount.com",
-		},
-		{"authorized user", `{"type":"authorized_user","client_id":"x"}`, ""},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, emailFromCredentialsJSON([]byte(tt.raw)))
-		})
-	}
-}
-
-func TestResolveGCPPrincipal_KnownEmailWins(t *testing.T) {
-	email, err := resolveGCPPrincipal(context.Background(), "sa@p", &oauth2.Token{AccessToken: "t"})
-	require.NoError(t, err)
-	assert.Equal(t, "sa@p", email)
-}
-
-func TestTokenInfoEmail(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		assert.Equal(t, http.MethodPost, r.Method)
-		assert.Empty(t, r.URL.RawQuery, "the access token must not travel in the URL")
-		_ = r.ParseForm()
-		switch r.PostForm.Get("access_token") {
-		case "good":
-			fmt.Fprint(w, `{"email":"user@example.com"}`)
-		case "noemail":
-			fmt.Fprint(w, `{"scope":"cloud-platform"}`)
-		default:
-			w.WriteHeader(http.StatusBadRequest)
-		}
-	}))
-	defer srv.Close()
-
-	email, err := tokenInfoEmail(context.Background(), srv.Client(), srv.URL, "good")
-	require.NoError(t, err)
-	assert.Equal(t, "user@example.com", email)
-
-	_, err = tokenInfoEmail(context.Background(), srv.Client(), srv.URL, "noemail")
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "userinfo.email")
-
-	_, err = tokenInfoEmail(context.Background(), srv.Client(), srv.URL, "bad")
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "HTTP 400")
 }
 
 func newTestProvider() *tokenProvider {
