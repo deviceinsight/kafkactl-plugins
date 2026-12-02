@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Update to kafkactl v5.22.0, Go 1.27 and latest dependencies
+
 ## 1.3.1 - 2025-07-16
 
 ## 1.3.0 - 2025-06-16
