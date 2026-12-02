@@ -47,7 +47,8 @@ func TestPrincipalResolver(t *testing.T) {
 		fmt.Fprint(w, `{"email":"user@example.com"}`)
 	}))
 	defer srv.Close()
-	vmAccount := func(context.Context) (string, error) { return "123-compute@developer.gserviceaccount.com", nil }
+	const vmEmail = "123-compute@developer.gserviceaccount.com"
+	vmAccount := func(context.Context) (string, error) { return vmEmail, nil }
 
 	tests := []struct {
 		name     string
@@ -55,7 +56,7 @@ func TestPrincipalResolver(t *testing.T) {
 		want     string
 	}{
 		{"known email wins", principalResolver{known: "sa@p", metadataEmail: vmAccount}, "sa@p"},
-		{"metadata credentials use the VM account", principalResolver{metadataEmail: vmAccount}, "123-compute@developer.gserviceaccount.com"},
+		{"metadata credentials use the VM account", principalResolver{metadataEmail: vmAccount}, vmEmail},
 		{"user credentials on a VM use tokeninfo", principalResolver{}, "user@example.com"},
 		{
 			"metadata failure falls back to tokeninfo",
