@@ -1,3 +1,5 @@
+version: 2
+
 project_name: kafkactl-azure-plugin
 
 before:
@@ -17,7 +19,7 @@ archives:
   - id: default
     format_overrides:
       - goos: windows
-        format: zip
+        formats: [zip]
     files:
       - LICENSE.md
       - CHANGELOG.md
@@ -39,7 +41,7 @@ release:
   draft: false
 
 brews:
-  - tap:
+  - repository:
       owner: deviceinsight
       name: homebrew-packages
 
@@ -47,7 +49,7 @@ brews:
       name: goreleaserbot
       email: goreleaser@device-insight.com
 
-    folder: Formula
+    directory: Formula
 
     homepage: https://www.device-insight.com/
 
@@ -76,22 +78,31 @@ winget:
           name: winget-pkgs
           branch: master
 
-dockers:
-  - skip_push: false
+dockers_v2:
+  - id: ubuntu
     dockerfile: Dockerfile.Ubuntu
-    build_flag_templates:
-      - "--build-arg=KAFKACTL_VERSION={{ .Env.KAFKACTL_VERSION }}"
-    image_templates:
-      - "deviceinsight/kafkactl-azure:latest-{{ .Env.KAFKACTL_VERSION }}-ubuntu"
-      - "deviceinsight/kafkactl-azure:{{ .Tag }}-{{ .Env.KAFKACTL_VERSION }}-ubuntu"
-  - skip_push: false
+    images:
+      - "deviceinsight/kafkactl-azure"
+    tags:
+      - "latest-{{ .Env.KAFKACTL_VERSION }}-ubuntu"
+      - "{{ .Tag }}-{{ .Env.KAFKACTL_VERSION }}-ubuntu"
+    build_args:
+      KAFKACTL_VERSION: "{{ .Env.KAFKACTL_VERSION }}"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+  - id: scratch
     dockerfile: Dockerfile.Scratch
-    build_flag_templates:
-      - "--build-arg=KAFKACTL_VERSION={{ .Env.KAFKACTL_VERSION }}"
-    image_templates:
-      - "deviceinsight/kafkactl-azure:latest-{{ .Env.KAFKACTL_VERSION }}-scratch"
-      - "deviceinsight/kafkactl-azure:{{ .Tag }}-{{ .Env.KAFKACTL_VERSION }}-scratch"
-
+    images:
+      - "deviceinsight/kafkactl-azure"
+    tags:
+      - "latest-{{ .Env.KAFKACTL_VERSION }}-scratch"
+      - "{{ .Tag }}-{{ .Env.KAFKACTL_VERSION }}-scratch"
+    build_args:
+      KAFKACTL_VERSION: "{{ .Env.KAFKACTL_VERSION }}"
+    platforms:
+      - linux/amd64
+      - linux/arm64
 #publishers:
 #  - name: aur-azure
 #    env:

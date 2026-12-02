@@ -2,5 +2,6 @@ ARG KAFKACTL_VERSION
 FROM deviceinsight/kafkactl:${KAFKACTL_VERSION}-scratch
 WORKDIR /tmp/
 WORKDIR /
-COPY kafkactl-aws-plugin /usr/local/bin/
+ARG TARGETPLATFORM
+COPY $TARGETPLATFORM/kafkactl-aws-plugin /usr/local/bin/
 ENTRYPOINT ["/kafkactl"]
