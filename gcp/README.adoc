@@ -41,7 +41,9 @@ Download the pre-compiled binaries from the https://github.com/deviceinsight/kaf
 
 [,bash]
 ----
-go get -u github.com/deviceinsight/kafkactl-plugins/gcp
+git clone https://github.com/deviceinsight/kafkactl-plugins.git
+cd kafkactl-plugins/gcp
+go build -o kafkactl-gcp-plugin .
 ----
 
 == Configuration
